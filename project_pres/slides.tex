@@ -349,11 +349,11 @@ The University of Melbourne}
 
 % Results
 \begin{frame}{Model performance (Specificity)}
-  \includegraphics[width=\textwidth]{./figures/specificity.pdf}
+  \includegraphics[width=\textwidth]{./figures/specificity}
 \end{frame}
 
 \begin{frame}{Model performance (Sensitivity)}
-  \includegraphics[width=\textwidth]{./figures/sensitivity.pdf}
+  \includegraphics[width=\textwidth]{./figures/sensitivity}
 \end{frame}
 
 \begin{frame}{Candidate mutations - first-line drugs}
@@ -452,15 +452,18 @@ The University of Melbourne}
 
 
 \begin{frame}{Model performance}
+  \small
   \begin{itemize}
-    \item All tools scored on the same held-out test isolates (20\%); trained models set to \textbf{TB-Profiler's specificity}
-    \item WHO+ER model vs TB-Profiler (sensitivity):
+    \item Same held-out test isolates for all tools; trained models at \textbf{TB-Profiler's specificity}
+    \item Training improves on the catalogue: EMB 0.81$\rightarrow$0.87, LFX 0.72$\rightarrow$0.76, MFX 0.73$\rightarrow$0.77, CFZ 0.03$\rightarrow$0.13
+    \item vs TB-Profiler (sensitivity):
       \begin{itemize}
-        \item \textbf{DLM: 0.48 vs 0.17} (11 vs 4 of 23 R isolates); CFZ tied
-        \item Within 0.03 for INH, RIF, EMB, STP; within $\approx$0.05--0.07 for AMK, CAP, KAN, ETO, PZA
-        \item Largest gap: fluoroquinolones (LFX $-0.14$, MFX $-0.17$), already present before training
+        \item Within 0.03: INH, RIF, EMB, STP; DLM tied (0.17)
+        \item $\approx$0.05--0.10 behind: AMK, KAN, CAP, ETO, PZA
+        \item Largest gaps: LFX $-0.14$, MFX $-0.16$ (present before training)
+        \item Newer drugs, few R isolates: BDQ 5 vs 10 of 23; LZD 9 vs 11, CFZ 4 vs 5 of 30
       \end{itemize}
-    \item Training: large specificity gains (ETO 0.53$\rightarrow$0.88, DLM 0.87$\rightarrow$0.996); sensitivity gains for EMB, FQs
+    \item WHO+ER $\approx$ WHO: expert rules (loss-of-function, as WHO specifies) add little
     \item Up-weighting false positives in the loss (27-setting CV grid): no improvement
   \end{itemize}
 \end{frame}
@@ -480,7 +483,7 @@ The University of Melbourne}
       \end{itemize}
   \end{itemize}
   \vfill
-  {\footnotesize \textbf{Exploratory:} all isolates, not yet corrected for population structure -- clonal clusters can produce many linked variants.}
+  {\footnotesize \textbf{Exploratory} (all isolates, unstratified). Re-analysis controlling for lineage and MDR status (CMH) removes most candidates; residual clonal clusters (e.g.\ ETO) $\rightarrow$ bacterial GWAS.}
 \end{frame}
 
 
@@ -510,21 +513,21 @@ The University of Melbourne}
 
 \begin{frame}{Limitations}
   \begin{itemize}
-    \item Few resistant isolates for BDQ, LZD, DLM, CFZ (23--30 in test) $\rightarrow$ wide uncertainty
-    \item SNP-level features miss what TB-Profiler uses: minor-allele (heteroresistant) calls,
-          gene-level loss-of-function, indels $\rightarrow$ likely cause of the FQ gap
-    \item FN enrichment not yet corrected for population structure (clonal clusters)
+    \item Few resistant isolates for BDQ, LZD, DLM, CFZ (23--30 in test) $\rightarrow$ wide uncertainty; one split, no confidence intervals yet
+    \item Low-frequency (heteroresistant) variants not called $\rightarrow$ likely cause of the FQ gap
+    \item Features are individual variants: rare or unseen loss-of-function variants carry little signal
+    \item FN enrichment: lineage and MDR now controlled; residual clonal structure (e.g.\ ETO) remains
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Next steps}
   \begin{itemize}
-    \item Add loss-of-function, amino-acid-level and minor-allele features
-    \item Cross-resistance architecture (LFX--MFX, BDQ--CFZ, INH--ETO): implemented, to be evaluated under the same protocol
-    \item Sub-lineage-stratified enrichment (CMH) $\rightarrow$ rebuild and retrain the filtered model
-    \item Paired significance testing (McNemar) and confidence intervals per drug
-    \item More resistant isolates for newer drugs (BPaLM); no data for TD, PA, PTO
-    \item Candidates (\textit{Rv3254}, \textit{pbpB}) pending re-analysis before wet-lab validation
+    \item McNemar tests and confidence intervals; thresholds from pooled CV folds
+    \item Minor-allele (heteroresistance) calls; gene-level loss-of-function features
+    \item Class imbalance for rare-resistance drugs: resampling / augmentation
+    \item Bacterial GWAS (relatedness-corrected) $\rightarrow$ rebuild the filtered model
+    \item Richer architectures (cross-resistance layer, CNNs on sequence context), weighed against interpretability
+    \item More resistant isolates for newer drugs (BPaLM); candidates pending re-analysis
   \end{itemize}
 \end{frame}
 
@@ -578,7 +581,7 @@ The University of Melbourne}
 \end{frame}
 
 \begin{frame}{Supplementary Figure (F1 Score)}
-  \includegraphics[width=\textwidth]{./figures/f1.pdf}
+  \includegraphics[width=\textwidth]{./figures/f1}
 \end{frame}
 
 \begin{frame}{Supplementary: weighted loss}

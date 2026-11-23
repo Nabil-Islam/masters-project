@@ -42,9 +42,9 @@
 
 ## 10. Updating with expert rules
 - Expert rules came with the 2023 update (2nd edition) of the catalogue
-- Loss-of-function (stop, frameshift, start loss, gene deletion) in *katG* (INH), *gid* (STP)
-- Any non-synonymous change in *pncA*, *ethA*, *tlyA*, *Rv0678*/*pepQ*, *ddn*/*fbiA-C*/*fgd1*
-- Any non-synonymous change in the *rpoB* RRDR (RIF)
+- *rpoB* RRDR (codons 426-452): any non-silent change -> RIF
+- Every other rule is loss-of-function only (stop, frameshift, start loss, gene deletion; not in-frame indels): *katG* (INH), *pncA* (PZA), *ethA* (ETO), *tlyA* (CAP), *gid* (STP), *Rv0678*/*pepQ* (BDQ, CFZ), *ddn*/*fbiA-C*/*fgd1*/*Rv2983* (DLM)
+- Applied to every isolate's variants regardless of phenotype, as TB-Profiler does
 - Effects come from the SnpEff annotation in the VCFs
 - "WHO + ER" = catalogue plus expert-rule variants: the second model throughout
 
@@ -55,7 +55,7 @@
 - Not used in the results that follow
 
 ## 12. Single neuron
-- Input: ~26k binary variant vector from each isolate's VCF
+- Input: binary variant vector from each isolate's VCF (~26k variants for WHO, ~29k with expert rules; the diagram says 26k)
 - Weights start at catalogue values; sigmoid gives a probability; threshold gives R/S
 - One neuron per drug, so every weight belongs to one mutation: interpretable
 
@@ -79,14 +79,14 @@
 - Same test isolates for everyone
 - Trained models sit at or just above TB-Profiler: by design, thresholds set to match it
 - So the next slide compares sensitivity on equal footing
-- Untrained hollow dots: where the catalogue alone over-calls resistance
-- ETO: 0.53 -> 0.88 after training; DLM: 0.87 -> 0.996: training mainly bought specificity
+- Untrained catalogue models already sit close to TB-Profiler's specificity
 
 ## 17. Sensitivity figure
-- Specificity now fixed at TB-Profiler's level, so this is a fair comparison
-- Point to delamanid: trained ER model 0.48 vs TB-Profiler 0.17 (WHO model ties TB-Profiler; caveat on next results slide)
-- Point to fluoroquinolones: gap already present before training
-- High untrained hollow dots (e.g. ETO) came with low specificity on the previous slide
+- Specificity fixed at TB-Profiler's level, so this is a fair comparison
+- Stems show what training buys over the catalogue: EMB, the FQs, CFZ, LZD
+- Red and green nearly overlap: the expert rules add little over the catalogue alone
+- Point to fluoroquinolones: biggest gap to TB-Profiler, already there before training
+- Newer drugs (BDQ, CFZ, DLM, LZD): low for every tool, few resistant isolates
 
 ## 18. Candidate mutations: first-line
 - Volcano: x = effect (log odds ratio), y = significance
@@ -109,42 +109,41 @@
 
 ## 23. Model performance (key slide)
 - Fair comparison: same isolates, same specificity as TB-Profiler
-- DLM: 0.48 vs 0.17 (11 vs 4 of 23 resistant); CFZ tied
-- Close on most drugs: within 0.03 for INH, RIF, EMB, STP; ~0.05-0.07 for AMK, CAP, KAN, ETO, PZA
-- Biggest gap: fluoroquinolones (LFX -0.14, MFX -0.17), present before training
-- Training mainly bought specificity
+- Training improves on the catalogue it starts from: EMB 0.81 -> 0.87, LFX 0.72 -> 0.76, MFX 0.73 -> 0.77, CFZ 0.03 -> 0.13
+- Close to TB-Profiler on most drugs: within 0.03 for INH, RIF, EMB, STP; DLM tied (0.17)
+- ~0.05-0.10 behind for AMK, KAN, CAP, ETO, PZA
+- Biggest gap: fluoroquinolones (LFX -0.14, MFX -0.16), present before training, so it points at the features
+- Newer drugs: differences of 1-5 isolates (BDQ 5 vs 10 of 23), so treat as uncertain
+- WHO + ER ~ WHO: the expert rules, applied as WHO defines them, add little on this data
 - Penalising false positives more in the loss didn't help (negative result)
-- **Caveat (say it before anyone asks):**
-  - ER variants were collected from resistant isolates across the whole dataset, test set included
-  - Resistant-only because that's how I was approaching the FN enrichment
-  - TB-Profiler applies the rules to every isolate, regardless of phenotype
-  - So the ER gains, especially their size, and DLM most of all, are probably somewhat optimistic
-  - The WHO model doesn't have this issue, and it sits close to TB-Profiler
+- **If asked about earlier results:** an earlier version showed a large DLM gain (0.48). Two causes: expert-rule variants were collected from resistant isolates only (test set included), and some rules were applied more broadly than WHO specifies (any missense rather than loss-of-function). Fixing both removed the gain.
 
 ## 24. Candidate mutations: summary
 - First-line busy, second-line sparse
 - Class imbalance: rare resistance can't pass the significance filters
-- Exploratory until corrected for population structure
+- These plots are the first, unstratified pass
+- Re-analysis controlling for lineage and MDR status (CMH test) removes most candidates: EMB 303 -> 1, CAP -> 0
+- What survives for ETO is mostly one outbreak cluster (lineage 4.8, one study) -> bacterial GWAS next
 
 ## 25. PE/PPE genes
 - ~10% of the genome usually masked; we kept it in
 - It does contain FN-associated variants (e.g. *PPE54*, *PPE51*, *PPE50*)
-- Caveat: a variant enriched across many drugs may mark an MDR lineage, not a mechanism
+- Caveat: *PPE54* is enriched across RIF, INH and EMB, which is the pattern of an MDR-linked variant; controlling for MDR removes most such signals
+- Treat these as candidates, not mechanisms
 
 ## 26. Limitations
-- Few resistant isolates for BDQ, LZD, DLM, CFZ (23-30 in test): wide uncertainty
+- Few resistant isolates for BDQ, LZD, DLM, CFZ (23-30 in test): wide uncertainty; one split, no confidence intervals yet
 - Low-frequency (heteroresistant) variants not called: likely the FQ gap (*gyrA*/*gyrB* mutations are well catalogued, so they're being missed, not unknown)
-- (Slide also lists LoF and indels: they *are* in the ER set, but only as variants seen in the data; say "covered, but only as observed variants")
-- Enrichment not yet corrected for related isolates
-- ER variant list built from resistant isolates in the full dataset (as on the performance slide)
+- Features are individual variants: a frameshift never seen in training carries little signal, even though the rule covers it
+- Enrichment: lineage and MDR now controlled; clonal clusters below the resolution of the lineage calls remain (ETO)
 
 ## 27. Next steps
-- Better features: minor-allele calls first (FQ gap); gene-level LoF so unseen frameshifts are covered
-- **Say (not on slide):** rebuild the expert-rule list from all isolates regardless of phenotype, the way TB-Profiler applies the rules
-- Cross-resistance architecture (LFX-MFX, BDQ-CFZ, INH-ETO): built, being evaluated
-- Lineage-stratified enrichment, then retrain the filtered model
-- Significance tests (McNemar) and confidence intervals
-- More resistant isolates for newer drugs; validate candidates after re-analysis
+- McNemar tests and confidence intervals; thresholds from all 5 CV folds instead of one
+- Features: minor-allele calls first (FQ gap), then gene-level loss-of-function
+- Class imbalance for rare drugs: resampling / augmentation (note: class weighting is already a version of this and didn't help at matched specificity)
+- Bacterial GWAS with relatedness correction, then rebuild the filtered model
+- Richer architectures: cross-resistance layer (built), CNNs on sequence context (could generalise to unseen variants), weighed against interpretability
+- More resistant isolates for newer drugs (BPaLM); candidates after re-analysis
 
 ## 28. Acknowledgements
 - Thank supervisors (Michael Hall, Lachlan Coin) and the Coin lab
@@ -162,14 +161,16 @@
 - 27 settings, 5-fold CV, best was the original loss
 
 ## Likely questions
-- **Why not the filtered SNPs?** Chosen partly using test isolates, and confounded by related isolates (CFZ: 269 variants from ~18 isolates). Pulled until a lineage-stratified version is ready. WHO and ER results don't depend on it.
-- **Earlier results showed more wins?** Earlier comparison ran the model at lower specificity than TB-Profiler, on different isolates. Fixing both changed the numbers.
-- **Is DLM significant?** Largest difference, but not yet formally tested: McNemar is the next step.
-- **Why not a deeper network?** The gap is in the features; a more complex model can't use information that isn't in the input.
+- **Why not the filtered SNPs?** Chosen partly using test isolates, and confounded by related isolates (CFZ: 269 variants from ~18 isolates). Re-run stratified by lineage and MDR status removes most candidates; what survives for ETO is one outbreak cluster. A bacterial GWAS is the next step. The WHO and ER results don't depend on it.
+- **Earlier results showed more wins?** Two separate fixes changed the numbers. The earlier comparison ran the model at lower specificity than TB-Profiler, on different isolates. And the earlier expert-rule list was collected from resistant isolates only, with some rules applied more broadly than WHO specifies. Fixing both gives the current results.
+- **So does it beat TB-Profiler?** Not yet. At matched specificity it comes close on most drugs and is clearly behind on the fluoroquinolones. It does improve on the catalogue it starts from.
+- **Are the differences significant?** Not formally tested yet. For the newer drugs they are 1-5 isolates, so likely within noise. McNemar tests and confidence intervals are next.
+- **Why not a deeper network?** The gap is in the features; a more complex model can't use information that isn't in the input. A CNN over gene sequence is the one architecture change that could add information, by generalising to unseen variants.
+- **What about resampling for the rare drugs?** Over- and under-sampling do much the same job as class weights, which I tuned across 27 settings with no gain at matched specificity. Imputing missing phenotypes from correlated drugs is the more promising version of that idea.
 - **Why compare with TB-Profiler?** Widely used, open-source, built on the same WHO catalogue: it's catalogue lookup done well, so it shows whether learning adds anything. Its calls were available per isolate, so both tools are compared on the same isolates at the same specificity. Call it the reference tool, not the gold standard (that's phenotypic testing).
 - **Why build on the WHO catalogue?** Far more evidence than I could learn alone (~50k isolates; I have ~100 resistant for BDQ). Trusted and interpretable: every weight is one mutation, anchored to its catalogue value. Clean comparison: the untrained model *is* the catalogue.
 - **Isn't that circular? The catalogue may include your isolates.** Partly, yes: makes the starting point optimistic, but equally for TB-Profiler, so the comparison stays fair.
 - **Why focus on false negatives over false positives?** FN: resistant infection treated as susceptible: treatment failure, more resistance, onward spread. FP: unnecessary second-line drugs, serious but recoverable. FNs are also where unknown mechanisms are. Design follows: hold FP rate at TB-Profiler's level, then recover as many FNs as possible. Caveats: some FNs are phenotype errors (EMB, PZA testing less reliable) or low-frequency variants.
 - **Expert rules use phenotypes too, don't they?** Yes, WHO's (e.g. cross-drug grade upgrades), but from WHO's data: external evidence. The issue here is that *this study's* phenotypes, test isolates included, decided which variants became features.
-- **Is the ER issue leakage or selection bias?** Both: feature selection using the outcome (selection bias), and it used test labels (leakage). Plain version: "the test isolates helped decide which variants went into the model."
-- **Then what's the actual contribution?** A working prototype: catalogue-initialised, interpretable model, evaluated fairly against TB-Profiler at matched specificity; WHO model close to TB-Profiler; clear, testable next steps.
+- **Was the ER issue leakage or selection bias?** Both: feature selection using the outcome (selection bias), and it used test labels (leakage). Plain version: "the test isolates helped decide which variants went into the model." Now fixed: rules are applied to every isolate regardless of phenotype.
+- **Then what's the actual contribution?** A working prototype: a catalogue-initialised, interpretable model evaluated fairly against TB-Profiler at matched specificity; training improves on the catalogue; and a diagnosis of where the remaining gap lies (features, not training), with clear next steps.
