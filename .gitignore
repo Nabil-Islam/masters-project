@@ -1,0 +1,16 @@
+# LaTeX build artefacts
+*.aux
+*.log
+*.nav
+*.snm
+*.toc
+*.out
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*-blx.bib
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+.DS_Store
